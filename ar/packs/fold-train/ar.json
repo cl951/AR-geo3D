@@ -2,7 +2,7 @@
  "schema": "geoblob-ar/0.1",
  "title": "Fold train from dip markers and contours",
  "name": "fold-train",
- "created": "2026-12-02T14:16:36.470Z",
+ "created": "2026-12-02T16:08:25.814Z",
  "domain": {
   "xmin": 0,
   "xmax": 6000,
@@ -23,7 +23,7 @@
   "zmax": 0
  },
  "ztop": -180,
- "ve": 2,
+ "ve": 3,
  "units": [
   {
    "id": "basement",
@@ -58,6 +58,8 @@
   "encoding": "gzip"
  },
  "target": "target.mind",
+ "targetImage": "target.png",
  "map": "map.png",
- "print": "print.png"
+ "print": "print.png",
+ "mapInTarget": 0.8778778778778779
 }

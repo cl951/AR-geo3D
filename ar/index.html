@@ -41,6 +41,13 @@
     .chips button.off { opacity: .4; text-decoration: line-through; }
     #toggle { align-self: center; padding: 2px 18px; font-size: 12px; border-radius: 99px; color: var(--muted); }
     #panel.min .more { display: none; }
+    #panel:not([data-look=slice]) .slice-only, #panel:not([data-look=explode]) .explode-only { display: none; }
+    .seg button:disabled { opacity: .5; }
+    #guide { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; }
+    #guide[hidden] { display: none; }
+    #guide > div { display: flex; flex-direction: column; align-items: center; gap: 10px; transform: translateY(-6vh); }
+    #guide .box { border: 3px dashed rgba(255,255,255,.85); border-radius: 6px; box-shadow: 0 0 0 2000px rgba(0,0,0,.18); }
+    #guide p { margin: 0; padding: 6px 12px; border-radius: 99px; background: rgba(0,0,0,.55); font-size: 14px; text-align: center; max-width: 86vw; }
     /* MindAR's own scanning / loading overlays sit under our bars */
     .mindar-ui-overlay { z-index: 5 !important; }
   </style>
@@ -59,16 +66,22 @@
     <p id="sub">Loading the model…</p>
     <button id="goAR" class="primary" disabled>Start AR: point at the printed map</button>
     <button id="goPreview" disabled>3D view without camera</button>
-    <p class="small">The camera picture stays on this phone: nothing is uploaded. Keep the whole map in view, flat and well lit. <a id="printLink" target="_blank" hidden>Map sheet to print</a></p>
+    <p class="small">The camera picture stays on this phone: nothing is uploaded. Lay the sheet flat in good light and hold the phone about 30 cm above it, so the map and its black-and-white border fill the screen. <a id="printLink" target="_blank" hidden>Map sheet to print</a></p>
   </div></div>
 
+  <div id="guide" hidden><div><div class="box"></div><p>Fit the map and its black-and-white border in the frame</p></div></div>
   <div id="hud" hidden>
-    <div class="top"><b id="hudTitle"></b><span id="track" class="pill">Looking for the map…</span><button id="exit" title="Back">✕</button></div>
+    <div class="top"><b id="hudTitle"></b><span id="track" class="pill">Looking for the map…</span><button id="hold" title="Freeze the picture" hidden>⏸</button><button id="exit" title="Back">✕</button></div>
   </div>
   <div id="panel" hidden>
     <button id="toggle" title="Show or hide the controls">▾ controls</button>
-    <div class="row"><span>Model</span><div class="seg" id="modeSeg"><button data-mode="below">Under the map</button><button data-mode="above">On the map</button></div></div>
-    <div class="row more"><span>Height ×</span><input id="ve" type="range" min="1" max="20" step="1"><output id="veOut"></output></div>
+    <div class="row"><span>Look inside</span><div class="seg" id="lookSeg"><button data-look="whole">Whole</button><button data-look="slice">Slice</button><button data-look="explode">Explode</button></div></div>
+    <div class="row slice-only"><span>Slice</span><input id="slice" type="range" min="0" max="0.97" step="0.01"><output id="sliceOut"></output></div>
+    <div class="row slice-only"><span>Cut</span><div class="seg" id="dirSeg"><button data-dir="face" title="The cut turns to face you as you walk round the map">Faces me</button><button data-dir="fixed" title="Keep the cut where it is and walk round it">Fixed</button><button data-dir="top" title="Horizontal cut, from the top down">From top</button></div></div>
+    <div class="row explode-only"><span>Lift layers</span><input id="lift" type="range" min="0" max="1" step="0.01"><output id="liftOut"></output></div>
+    <div class="row explode-only"><span>Split block</span><input id="split" type="range" min="0" max="1" step="0.01"><output id="splitOut"></output></div>
+    <div class="row more"><span>Model</span><div class="seg" id="modeSeg"><button data-mode="below">Under the map</button><button data-mode="above">On the map</button></div></div>
+    <div class="row more"><span>Height ×</span><input id="ve" type="range" min="1" max="30" step="1"><output id="veOut"></output></div>
     <div class="row more"><span>Cut from east</span><input id="cutE" type="range" min="0.05" max="1" step="0.01" value="1"><output id="cutEOut"></output></div>
     <div class="row more"><span>Cut from north</span><input id="cutN" type="range" min="0.05" max="1" step="0.01" value="1"><output id="cutNOut"></output></div>
     <div class="chips more" id="units"></div>

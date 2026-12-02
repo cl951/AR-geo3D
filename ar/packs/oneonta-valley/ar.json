@@ -2,7 +2,7 @@
  "schema": "geoblob-ar/0.1",
  "title": "Glaciated valley aquifer",
  "name": "oneonta-valley",
- "created": "2026-12-02T14:16:23.076Z",
+ "created": "2026-12-02T16:08:21.156Z",
  "domain": {
   "xmin": 0,
   "xmax": 5000,
@@ -73,6 +73,8 @@
   "encoding": "gzip"
  },
  "target": "target.mind",
+ "targetImage": "target.png",
  "map": "map.png",
- "print": "print.png"
+ "print": "print.png",
+ "mapInTarget": 0.8778778778778779
 }
