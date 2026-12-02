@@ -407,10 +407,38 @@ function showHud(on) {
   $('hud').hidden = !on; $('panel').hidden = !on;
   if (!on) $('guide').hidden = true;
 }
-function setTrack(text, on) { $('track').textContent = text; $('track').classList.toggle('on', on); }
+function setTrack(text, on, gyro) { $('track').textContent = text; $('track').classList.toggle('on', on && !gyro); $('track').classList.toggle('gyro', !!gyro); }
+
+// ---------------------------------------------------------------- full screen (hides the browser's address bar)
+function goFull() { // must run inside a tap (user gesture)
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => { /* not allowed: keep going */ });
+}
+function initFull() {
+  const b = $('full');
+  if (!document.fullscreenEnabled) { b.hidden = true; return; }
+  const icon = () => { b.textContent = document.fullscreenElement ? '⤡' : '⤢'; b.title = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; };
+  b.addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else goFull(); });
+  document.addEventListener('fullscreenchange', icon); icon();
+}
+
+// ---------------------------------------------------------------- gyroscope: the phone's orientation, as a three.js camera quaternion
+// (same conversion as three's old DeviceOrientationControls: camera looking out of the back of the phone)
+const gyro = { q: new THREE.Quaternion(), ok: false };
+(function () {
+  const e = new THREE.Euler(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), z = new THREE.Vector3(0, 0, 1), D = Math.PI / 180;
+  addEventListener('deviceorientation', (ev) => {
+    if (ev.alpha === null || ev.beta === null || ev.gamma === null) return;
+    const orient = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * D;
+    e.set(ev.beta * D, ev.alpha * D, -ev.gamma * D, 'YXZ');
+    gyro.q.setFromEuler(e).multiply(q1).multiply(q0.setFromAxisAngle(z, -orient));
+    gyro.ok = true;
+  });
+})();
 
 // ---------------------------------------------------------------- AR (camera + image tracking)
 async function startAR() {
+  goFull();
   $('goAR').disabled = true; $('sub').textContent = 'Loading the image tracker…'; $('sub').classList.remove('err');
   let MindARThree;
   try { ({ MindARThree } = await import(MINDAR_THREE)); }
@@ -431,15 +459,35 @@ async function startAR() {
   const anchor = mindar.addAnchor(0);
   anchor.group.add(root);
   let frozen = false;
-  anchor.onTargetFound = () => { setTrack('Map found', true); $('guide').hidden = true; };
-  anchor.onTargetLost = () => { if (!frozen) { setTrack('Looking for the map…', false); $('guide').hidden = false; } };
+  // When the camera loses the map (tilting the phone to look at the model from the side, the map leaving the picture)
+  // the model is kept in place for a while with the gyroscope: it is turned by the phone's rotation since the last
+  // tracked frame. Moving the phone sideways is not measured, so this only bridges short gaps until the map is found again.
+  const GYRO_HOLD_MS = 8000;
+  let last = null, holdUntil = 0;
+  const qd = new THREE.Quaternion(), md = new THREE.Matrix4();
+  // only frames the tracker really matched: in its grace period after a miss MindAR repeats the last pose
+  const tracked = () => { const ts = mindar.controller && mindar.controller.trackingStates; return !!(ts && ts[0] && ts[0].isTracking); };
+  anchor.onTargetUpdate = () => { if (anchor.visible && gyro.ok && tracked()) last = { m: anchor.group.matrix.clone(), q: gyro.q.clone() }; };
+  anchor.onTargetFound = () => { holdUntil = 0; setTrack('Map found', true); $('guide').hidden = true; };
+  anchor.onTargetLost = () => {
+    if (frozen) return;
+    if (gyro.ok && last) { holdUntil = performance.now() + GYRO_HOLD_MS; anchor.group.visible = true; setTrack('Map out of view: gyro', true, true); return; }
+    setTrack('Looking for the map…', false); $('guide').hidden = false;
+  };
+  const gyroHold = () => {
+    if (frozen || !last || tracked() || !(holdUntil || anchor.visible)) return;
+    if (holdUntil && performance.now() > holdUntil) { holdUntil = 0; anchor.group.visible = false; setTrack('Looking for the map…', false); $('guide').hidden = false; return; }
+    qd.copy(gyro.q).invert().multiply(last.q); // camera now <- camera at the last tracked frame
+    anchor.group.matrix.copy(md.makeRotationFromQuaternion(qd).multiply(last.m));
+    anchor.group.matrixWorldNeedsUpdate = true;
+  };
   showHud(true);
   setPanelMin(true); // keep the camera picture clear; ▴ opens the controls
   showGuide();
   $('sub').textContent = 'Ready.';
   try { await mindar.start(); }
   catch (e) { showHud(false); fail('The camera did not start: ' + (e && e.message ? e.message : 'permission denied or no camera') + '. The page needs https:// and camera permission.'); $('goAR').disabled = false; return; }
-  renderer.setAnimationLoop(() => { updateSlice(camera); renderer.render(scene, camera); });
+  renderer.setAnimationLoop(() => { gyroHold(); updateSlice(camera); renderer.render(scene, camera); });
   // Freeze: stop the camera and the tracker and keep the last picture and model position, so the phone can be put
   // down and the model looked into with the controls
   const hold = $('hold');
@@ -451,7 +499,7 @@ async function startAR() {
       setTrack(anchor.group.visible ? 'Frozen' : 'Frozen (no map)', anchor.group.visible);
     } else {
       frozen = false; hold.textContent = '⏸'; hold.title = 'Freeze the picture';
-      anchor.group.visible = false; anchor.visible = false; // MindAR's own flag: so that it reports "found" again
+      anchor.group.visible = false; anchor.visible = false; holdUntil = 0; last = null; // MindAR's own flag: so that it reports "found" again
       setTrack('Looking for the map…', false); $('guide').hidden = false;
       mindar.video.play(); mindar.controller.processVideo(mindar.video);
     }
@@ -471,6 +519,7 @@ function showGuide() {
 
 // ---------------------------------------------------------------- 3-D preview without camera
 function startPreview() {
+  goFull();
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.localClippingEnabled = true;
@@ -487,7 +536,7 @@ function startPreview() {
   renderer.setAnimationLoop(() => { controls.update(); updateSlice(camera); renderer.render(scene, camera); });
   setTrack('3D view', true);
   showHud(true);
-  running = { stop: () => { renderer.setAnimationLoop(null); removeEventListener('resize', resize); controls.dispose(); renderer.dispose(); $('stage').innerHTML = ''; } };
+  running = { stop: () => { renderer.setAnimationLoop(null); removeEventListener('resize', resize); controls.dispose(); renderer.dispose(); $('stage').innerHTML = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } };
   window.__gbarView = { camera, controls, renderer, scene };
 }
 
@@ -508,8 +557,9 @@ $('exit').addEventListener('click', () => { if (running) running.stop(); running
   $('sub').textContent = m.units.length + ' units · ' + Math.round(m.domain.xmax - m.domain.xmin) + ' × ' + Math.round(m.domain.ymax - m.domain.ymin) + ' m · ' + g.ncol + '×' + g.nrow + '×' + g.nz + ' cells';
   if (pack.printUrl) { $('printLink').href = pack.printUrl; $('printLink').hidden = false; }
   initPanel();
+  initFull();
   $('goAR').disabled = false; $('goPreview').disabled = false;
   $('goAR').addEventListener('click', startAR);
   $('goPreview').addEventListener('click', () => { $('goPreview').disabled = true; startPreview(); setTimeout(() => { $('goPreview').disabled = false; }, 500); });
-  window.__gbarPack = pack; window.__gbarState = state;
+  window.__gbarPack = pack; window.__gbarState = state; window.__gbarGyro = gyro;
 })();

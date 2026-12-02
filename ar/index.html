@@ -24,6 +24,7 @@
     .top b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .pill { font-size: 13px; padding: 4px 10px; border-radius: 99px; background: rgba(0,0,0,.45); color: var(--muted); white-space: nowrap; }
     .pill.on { background: #2c8a55; color: #fff; }
+    .pill.gyro { background: #b07a1c; color: #fff; }
     .top button { padding: 6px 10px; }
     #panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 14px max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 9px; max-height: 52vh; overflow: auto; backdrop-filter: blur(6px); }
     .row { display: flex; align-items: center; gap: 10px; }
@@ -71,7 +72,7 @@
 
   <div id="guide" hidden><div><div class="box"></div><p>Fit the map and its black-and-white border in the frame</p></div></div>
   <div id="hud" hidden>
-    <div class="top"><b id="hudTitle"></b><span id="track" class="pill">Looking for the map…</span><button id="hold" title="Freeze the picture" hidden>⏸</button><button id="exit" title="Back">✕</button></div>
+    <div class="top"><b id="hudTitle"></b><span id="track" class="pill">Looking for the map…</span><button id="hold" title="Freeze the picture" hidden>⏸</button><button id="full" title="Full screen">⤢</button><button id="exit" title="Back">✕</button></div>
   </div>
   <div id="panel" hidden>
     <button id="toggle" title="Show or hide the controls">▾ controls</button>
