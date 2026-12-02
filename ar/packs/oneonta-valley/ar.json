@@ -1,0 +1,78 @@
+{
+ "schema": "geoblob-ar/0.1",
+ "title": "Glaciated valley aquifer",
+ "name": "oneonta-valley",
+ "created": "2026-12-02T14:16:23.076Z",
+ "domain": {
+  "xmin": 0,
+  "xmax": 5000,
+  "ymin": 0,
+  "ymax": 4000,
+  "zmin": -210,
+  "zmax": 160
+ },
+ "grid": {
+  "ncol": 160,
+  "nrow": 108,
+  "nz": 144,
+  "delr": 31.25,
+  "delc": 37.03703703703704,
+  "xoff": 0,
+  "yoff": 0,
+  "dz": 2.5694444444444446,
+  "zmax": 160
+ },
+ "ztop": 147.15277099609375,
+ "ve": 3,
+ "units": [
+  {
+   "id": "bedrock",
+   "name": "Sedimentary bedrock",
+   "color": "#b7c4c4"
+  },
+  {
+   "id": "till",
+   "name": "Glacial till",
+   "color": "#f1d9f4"
+  },
+  {
+   "id": "ice_contact",
+   "name": "Ice-contact sand and gravel",
+   "color": "#f6b95b"
+  },
+  {
+   "id": "lacustrine",
+   "name": "Lacustrine confining unit",
+   "color": "#94dc17"
+  },
+  {
+   "id": "outwash",
+   "name": "Outwash sand and gravel",
+   "color": "#f4e943"
+  },
+  {
+   "id": "alluvium",
+   "name": "Valley-floor alluvium",
+   "color": "#dcef9c"
+  },
+  {
+   "id": "fan_gravel",
+   "name": "Alluvial fan deposits",
+   "color": "#abe7df"
+  },
+  {
+   "id": "river_water",
+   "name": "Stream water (schematic)",
+   "color": "#30d9d4"
+  }
+ ],
+ "labels": {
+  "file": "model.bin",
+  "type": "int8",
+  "order": "layer (top first), then row (north first), then column",
+  "encoding": "gzip"
+ },
+ "target": "target.mind",
+ "map": "map.png",
+ "print": "print.png"
+}

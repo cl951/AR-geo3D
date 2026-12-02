@@ -1,0 +1,63 @@
+{
+ "schema": "geoblob-ar/0.1",
+ "title": "Fold train from dip markers and contours",
+ "name": "fold-train",
+ "created": "2026-12-02T14:16:36.470Z",
+ "domain": {
+  "xmin": 0,
+  "xmax": 6000,
+  "ymin": 0,
+  "ymax": 3000,
+  "zmin": -900,
+  "zmax": 0
+ },
+ "grid": {
+  "ncol": 150,
+  "nrow": 75,
+  "nz": 150,
+  "delr": 40,
+  "delc": 40,
+  "xoff": 0,
+  "yoff": 0,
+  "dz": 6,
+  "zmax": 0
+ },
+ "ztop": -180,
+ "ve": 2,
+ "units": [
+  {
+   "id": "basement",
+   "name": "Basement",
+   "color": "#8a8f98"
+  },
+  {
+   "id": "lower_sst",
+   "name": "Lower sandstone",
+   "color": "#c9a25a"
+  },
+  {
+   "id": "mudstone",
+   "name": "Mudstone",
+   "color": "#7f9a8a"
+  },
+  {
+   "id": "limestone",
+   "name": "Limestone",
+   "color": "#b9c3cc"
+  },
+  {
+   "id": "upper_sst",
+   "name": "Upper sandstone",
+   "color": "#e3c16f"
+  }
+ ],
+ "labels": {
+  "file": "model.bin",
+  "type": "int8",
+  "order": "layer (top first), then row (north first), then column",
+  "encoding": "gzip"
+ },
+ "target": "target.mind",
+ "map": "map.png",
+ "print": "print.png"
+}

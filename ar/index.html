@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GeoBlob AR</title>
+  <style>
+    :root { --panel: rgba(22, 26, 32, .86); --text: #eef1f5; --muted: #a8b0bd; --accent: #4f97ff; --line: rgba(255,255,255,.16); --bg: #101318; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow: hidden; }
+    #stage { position: fixed; inset: 0; }
+    button { font: inherit; color: var(--text); background: rgba(255,255,255,.08); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button:disabled { opacity: .45; cursor: default; }
+    a { color: var(--accent); }
+    .card { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; z-index: 20; background: var(--bg); }
+    .card > div { width: min(440px, 100%); display: flex; flex-direction: column; gap: 12px; }
+    .card h1 { font-size: 22px; margin: 0; }
+    .card p { margin: 0; color: var(--muted); }
+    .small { font-size: 13px; }
+    .err { color: #ff8a7a !important; }
+    #hud[hidden], #panel[hidden] { display: none !important; }
+    .top { position: fixed; top: 0; left: 0; right: 0; z-index: 10; display: flex; gap: 8px; align-items: center; padding: max(10px, env(safe-area-inset-top)) 12px 10px; background: linear-gradient(var(--panel), rgba(22,26,32,0)); }
+    .top b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pill { font-size: 13px; padding: 4px 10px; border-radius: 99px; background: rgba(0,0,0,.45); color: var(--muted); white-space: nowrap; }
+    .pill.on { background: #2c8a55; color: #fff; }
+    .top button { padding: 6px 10px; }
+    #panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 14px max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 9px; max-height: 52vh; overflow: auto; backdrop-filter: blur(6px); }
+    .row { display: flex; align-items: center; gap: 10px; }
+    .row > span { width: 108px; flex: none; color: var(--muted); font-size: 13px; }
+    .row input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); height: 28px; }
+    .row output { width: 42px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
+    .seg { display: flex; flex: 1; }
+    .seg button { flex: 1; border-radius: 0; padding: 7px 8px; font-size: 14px; }
+    .seg button:first-child { border-radius: 9px 0 0 9px; }
+    .seg button:last-child { border-radius: 0 9px 9px 0; }
+    .seg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chips button { padding: 5px 10px 5px 6px; font-size: 13px; display: flex; align-items: center; gap: 6px; border-radius: 99px; }
+    .chips button i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.4); display: inline-block; }
+    .chips button.off { opacity: .4; text-decoration: line-through; }
+    #toggle { align-self: center; padding: 2px 18px; font-size: 12px; border-radius: 99px; color: var(--muted); }
+    #panel.min .more { display: none; }
+    /* MindAR's own scanning / loading overlays sit under our bars */
+    .mindar-ui-overlay { z-index: 5 !important; }
+  </style>
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.150.1/examples/jsm/"
+  } }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <div id="start" class="card"><div>
+    <h1 id="title">GeoBlob AR</h1>
+    <p id="sub">Loading the model…</p>
+    <button id="goAR" class="primary" disabled>Start AR: point at the printed map</button>
+    <button id="goPreview" disabled>3D view without camera</button>
+    <p class="small">The camera picture stays on this phone: nothing is uploaded. Keep the whole map in view, flat and well lit. <a id="printLink" target="_blank" hidden>Map sheet to print</a></p>
+  </div></div>
+
+  <div id="hud" hidden>
+    <div class="top"><b id="hudTitle"></b><span id="track" class="pill">Looking for the map…</span><button id="exit" title="Back">✕</button></div>
+  </div>
+  <div id="panel" hidden>
+    <button id="toggle" title="Show or hide the controls">▾ controls</button>
+    <div class="row"><span>Model</span><div class="seg" id="modeSeg"><button data-mode="below">Under the map</button><button data-mode="above">On the map</button></div></div>
+    <div class="row more"><span>Height ×</span><input id="ve" type="range" min="1" max="20" step="1"><output id="veOut"></output></div>
+    <div class="row more"><span>Cut from east</span><input id="cutE" type="range" min="0.05" max="1" step="0.01" value="1"><output id="cutEOut"></output></div>
+    <div class="row more"><span>Cut from north</span><input id="cutN" type="range" min="0.05" max="1" step="0.01" value="1"><output id="cutNOut"></output></div>
+    <div class="chips more" id="units"></div>
+  </div>
+
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>
